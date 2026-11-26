@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>配置下发 · 分批确认与能力覆盖</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title-wrap">
+          <div class="eyebrow">Pointwise delivery console</div>
+          <h1>带分批确认的配置下发服务</h1>
+          <p>
+            客户端实时声明可理解版本与能力；不兼容即冻结后续批次、锁定回滚目标，并阻止重连客户端再次拉取已撤销版本。
+          </p>
+        </div>
+        <div class="top-actions">
+          <span id="sseStatus" class="conn-pill" data-state="connecting">
+            <i class="dot"></i><span>连接中…</span>
+          </span>
+          <button class="btn ghost" data-scenario="happy">重置演示</button>
+          <button class="btn warning" data-scenario="mid-incident">中途不兼容</button>
+          <button class="btn danger-ghost" data-scenario="majority-trap">多数确认反例</button>
+          <button class="btn danger-ghost" data-scenario="critical-trap">关键组全确认反例</button>
+        </div>
+      </header>
+
+      <section id="incidentBanner" class="banner-slot" aria-live="polite"></section>
+      <section id="statCards" class="stat-grid" aria-label="关键指标"></section>
+
+      <main class="layout-grid">
+        <section class="card fleet-card">
+          <div class="card-head">
+            <div>
+              <h2>客户端声明与实时状态</h2>
+              <p>版本下拉框或能力勾选会立即保存；发布进行中改报不兼容会触发冻结。</p>
+            </div>
+            <span id="fleetSummary" class="mini-pill"></span>
+          </div>
+          <div class="table-wrap fleet-table-wrap">
+            <table class="fleet-table">
+              <thead>
+                <tr>
+                  <th>实例 / 分组</th>
+                  <th>声明版本与依赖能力</th>
+                  <th>连接 / 当前配置</th>
+                  <th>批次与操作</th>
+                </tr>
+              </thead>
+              <tbody id="clientRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card rollout-card">
+          <div class="card-head">
+            <div>
+              <h2>分批发布状态机</h2>
+              <p>每批必须有真实 ACK 来源；冻结后后续批次停止，v3 被撤销。</p>
+            </div>
+            <span id="rolloutPill"></span>
+          </div>
+          <div id="rolloutPanel"></div>
+        </section>
+
+        <section class="card gate-card">
+          <div class="card-head">
+            <div>
+              <h2>放行策略与能力覆盖</h2>
+              <p>比较总确认数、关键分组确认和配置依赖的能力来源覆盖。</p>
+            </div>
+          </div>
+          <div id="policyCards" class="policy-grid"></div>
+          <div class="coverage-grid">
+            <div>
+              <h3 class="subhead">配置依赖的能力覆盖</h3>
+              <div id="capabilityCoverage"></div>
+            </div>
+            <div>
+              <h3 class="subhead">分组确认覆盖</h3>
+              <div id="groupCoverage" class="group-grid"></div>
+            </div>
+          </div>
+          <div id="policyConclusion" class="conclusion"></div>
+        </section>
+
+        <section class="card sources-card">
+          <div class="card-head">
+            <div>
+              <h2>确认来源审计</h2>
+              <p>每条 ACK 保存客户端当时的版本/能力声明、IP、User-Agent、渠道和请求号。</p>
+            </div>
+            <button class="btn subtle" id="copyApiExample">复制 Agent API 示例</button>
+          </div>
+          <div class="table-wrap sources-wrap">
+            <table class="sources-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>确认实例</th>
+                  <th>版本 / 当时声明</th>
+                  <th>来源</th>
+                  <th>批次</th>
+                </tr>
+              </thead>
+              <tbody id="sourceRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="card">
+            <div class="card-head compact">
+              <h2>重连 / 拉取记录</h2>
+            </div>
+            <div id="pullList" class="timeline"></div>
+          </section>
+          <section class="card">
+            <div class="card-head compact">
+              <h2>事件流</h2>
+            </div>
+            <div id="eventList" class="timeline"></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <span>零外部依赖：Python 标准库 HTTP + SSE + 原生前端。</span>
+        <span>API：<code>POST /api/clients/{id}/ack</code> · <code>POST /api/clients/{id}/reconnect</code></span>
+      </footer>
+    </div>
+    <div id="toastStack" class="toast-stack" aria-live="assertive"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
